@@ -2,52 +2,70 @@
 
 Agent skills I'm trying out, shared while they're still rough. They may change, break or disappear.
 
-## Skills
-
-| Skill | What it does |
-| --- | --- |
-| [`doodle-qr`](skills/doodle-qr) | Makes QR codes that are the artwork, as pixel art or freehand doodles, and checks they still scan. Needs Python and the packages in its `requirements.txt`. |
-| [`logo-slice-loop`](skills/logo-slice-loop) | Turns a logo into a looping 3D video where blades slice a glossy slab until the logo appears, with synced sound. Inspired by [this post from @TrustWallet](https://x.com/TrustWallet/status/2137545100427444358). Needs `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. |
-
-## Install
-
-These commands use the [`skills`](https://github.com/vercel-labs/skills) CLI.
+[![skills.sh](https://shieldcn.dev/badge/skills.sh-experimental--skills-111111.svg?variant=default)](https://skills.sh/0xdhrv/experimental-skills)
+[![GitHub stars](https://shieldcn.dev/github/stars/0xdhrv/experimental-skills.svg?variant=secondary)](https://github.com/0xdhrv/experimental-skills/stargazers)
+[![MIT license](https://shieldcn.dev/github/license/0xdhrv/experimental-skills.svg?variant=secondary)](LICENSE)
 
 ```bash
-# See what's here
-npx skills add 0xdhrv/experimental-skills --list
-
-# Pick skills interactively
 npx skills add 0xdhrv/experimental-skills
+```
 
-# Install one skill
+| [`logo-slice-loop`](#logo-slice-loop) | [`doodle-qr`](#doodle-qr) |
+| :---: | :---: |
+| <img src=".github/assets/logo-slice-loop.gif" width="360" alt="A glossy black tile is sliced into smaller and smaller blocks until an orange cat logo appears"> | <img src=".github/assets/doodle-qr-pixel.png" width="360" alt="A QR code with a pixel-art cat face drawn in its modules"> |
+| Logo in, looping 3D video out | QR codes that are the artwork |
+
+## Skills
+
+### logo-slice-loop
+
+Flying blades slice a glossy slab into finer and finer blocks until your logo appears, then it ripples back to blank and loops. You get an MP4 with slicing sounds or a music track matched to the cuts.
+
+```bash
 npx skills add 0xdhrv/experimental-skills --skill logo-slice-loop
 ```
 
-Add `-g` to install for every project instead of the current one.
+Then ask your agent:
+
+> Make the slicing video for logo.svg, portrait, with music.
+
+- **Needs:** `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. No GPU.
+- **Credit:** inspired by [this post from @TrustWallet](https://x.com/TrustWallet/status/2137545100427444358).
+- **More:** [skill](skills/logo-slice-loop/SKILL.md) · [all settings](skills/logo-slice-loop/references/settings.md) · [skills.sh](https://skills.sh/0xdhrv/experimental-skills/logo-slice-loop)
+
+### doodle-qr
+
+<img src=".github/assets/doodle-qr-doodle.png" width="240" align="right" alt="A hand-drawn QR code with a doodled cat and the word hello">
+
+Draws pixel art or a freehand doodle into the code itself instead of sticking a logo on top. It then runs the result through several QR readers with blur, noise and tilt to see how well it scans.
+
+```bash
+npx skills add 0xdhrv/experimental-skills --skill doodle-qr
+```
+
+Then ask your agent:
+
+> Make a doodle QR code for https://example.com with a sleepy cat.
+
+- **Needs:** Python and the packages in [`requirements.txt`](skills/doodle-qr/scripts/requirements.txt).
+- **Before you print:** scan it with your own phone, at the final size.
+- **Credit:** builds on [QArt by Russ Cox](https://research.swtch.com/qart) and [@rebane2001's doodled QR](https://x.com/rebane2001/status/2137633801539092532).
+- **More:** [skill](skills/doodle-qr/SKILL.md) · [examples](skills/doodle-qr/examples) · [skills.sh](https://skills.sh/0xdhrv/experimental-skills/doodle-qr)
+
+## Install options
+
+| To | Run |
+| --- | --- |
+| See what's here without installing | `npx skills add 0xdhrv/experimental-skills --list` |
+| Install for every project | add `-g` |
+| Install for one agent | add `-a claude-code` |
+| Get the latest versions | `npx skills update` |
 
 Skills can run commands on your machine, so read a skill's `SKILL.md` and scripts before you install it.
 
-## Layout
+## Feedback
 
-Each skill is a folder in `skills/`:
-
-```
-skills/
-└── my-skill/
-    ├── SKILL.md      required
-    ├── scripts/      optional
-    └── references/   optional
-```
-
-`SKILL.md` starts with a name that matches the folder and a description of when to use it:
-
-```markdown
----
-name: my-skill
-description: What it does and when an agent should use it.
----
-```
+Something broke, or you made something good with one of these? [Open an issue](https://github.com/0xdhrv/experimental-skills/issues) or tell me on X at [@0xdhrv](https://x.com/0xdhrv).
 
 ## License
 
