@@ -12,7 +12,7 @@ npx skills add 0xdhrv/experimental-skills
 
 | [`logo-slice-loop`](#logo-slice-loop) | [`doodle-qr`](#doodle-qr) |
 | :---: | :---: |
-| <img src=".github/assets/logo-slice-loop.gif" width="360" alt="A glossy black tile is sliced into smaller and smaller blocks until an orange cat logo appears"> | <img src=".github/assets/doodle-qr-pixel.png" width="360" alt="A QR code with a pixel-art cat face drawn in its modules"> |
+| <img src=".github/assets/logo-slice-loop.gif" width="260" alt="A glossy black tile is sliced into smaller and smaller blocks until an orange cat logo appears"> | <img src=".github/assets/doodle-qr-pixel.png" width="260" alt="A QR code with a pixel-art cat face drawn in its modules"> |
 | Logo in, looping 3D video out | QR codes that are the artwork |
 
 ## Skills
