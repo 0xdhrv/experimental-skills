@@ -28,22 +28,21 @@ static inline C mix(C p,C q,F t){return{mix(p.r,q.r,t),mix(p.g,q.g,t),mix(p.b,q.
 // ---- parameters -------------------------------------------------------------------------------
 map<string,F> P; F par(const char*k){auto i=P.find(k);if(i==P.end()){fprintf(stderr,"missing parameter %s\n",k);exit(2);}return i->second;}
 V parV(string k){return{par((k+"_r").c_str()),par((k+"_g").c_str()),par((k+"_b").c_str())};}
-const F W=1.25f,T=.2f,PI=3.14159265f; const int BK=16;
+const F W=4.f/3,T=.2f,PI=3.14159265f; const int BK=16;
 int N,NB,NL,SX,SY,SP; F TX;
-F fps,dur,t0,gap,stag,vel,tMerge,tRipple,reach,relief,corner,bladeScale,bladeThick,gloss,tilt,sway,zoom; bool ripples,bladeTex;
+F fps,dur,vel,tMerge,tRipple,reach,relief,corner,bladeScale,bladeThick,gloss,tilt,sway,zoom; bool ripples,bladeTex;
 V SLAB,BG,BLADE,FLOOR;
 const V Ld=nrm({-.62f,.55f,1.05f});
 const F BS[8]={0,1.f,.74f,.5f,.31f,.19f,.12f,.075f}; // blade size per halving
 
 vector<F> sdf,H,Out,Hb,Mx; vector<V> lcol; vector<C> A; vector<C> avg[8][8]; vector<F> bt; const int BT=128;
-F gSolid=0,gMax=.34f,gGl=1; bool flatLogo=false;
+F gSolid=0,gMax=.34f,gGl=1,ST[14][64]; bool picture=false;
 
 // ---- blades -----------------------------------------------------------------------------------
 struct Blade{V c,a,w,n;F s,rad;};
-F lineT(int L,int i){int n=1<<(L/2);F f=n>1?(F)i/(n-1):0;if((L/2)%2==(L%2))f=1-f;return t0+gap*L+(n==1?0:n==2?stag*2/3:stag)*f;}
-F lineS(int L,int i,F t){return -1.95f+(t-lineT(L,i))*vel;}
+F lineS(int L,int i,F t){return -1.95f+(t-ST[L][i])*vel;} // start times come from timeline.py
 void blades(F t,vector<Blade>&o){o.clear();for(int L=0;L<NL;L++){int a=L%2,j=L/2+1,n=1<<(j-1);for(int i=0;i<n;i++){F s=lineS(L,i,t);
-  Blade B;B.s=0;if(s>=-reach&&s<=reach+.65f){F b=BS[j]*bladeScale,x0=-1+(2*i+1.f)/n,e=min(1.f,max(0.f,fabsf(s)-1.02f)),z=T-.03f*b+.55f*e*e/(e+.25f)*(.45f+.55f*b);
+  Blade B;B.s=0;if(s>=-reach&&s<=reach+.65f){F b=BS[j]*bladeScale,x0=-1+(2*i+1.f)/n,e=min(1.f,max(0.f,fabsf(s)-1.02f)),z=T-.018f*b+.55f*e*e/(e+.25f)*(.45f+.55f*b);
     V tip=a?V{s,x0,z}:V{x0,s,z},ax=a?nrm({-.62f,.62f,.5f}):nrm({.62f,.62f,.5f}),nn=nrm(V{0,0,1}-ax*ax.z);
     F hl=.27f*b;B={tip+ax*(hl*.86f),ax,cross(nn,ax),nn,b,hl*(bladeTex?1.45f:1.12f)};}
   o.push_back(B);}}} // fixed order, so index k is the same blade at every sub-frame time
@@ -63,14 +62,14 @@ void build(F t){
   Ax ax[2];F lev=0;bool busy=false;
   for(int a=0;a<2;a++){ax[a].done=ax[a].act=0;for(int j=1;j<=7;j++){int L=2*(j-1)+a,n=1<<(j-1);if(L>=NL)break;F mn=1e9,mx=-1e9;for(int i=0;i<n;i++){F s=lineS(L,i,t);mn=min(mn,s);mx=max(mx,s);}
     lev+=ss(-1,1.6f,(mn+mx)/2);if(mn>2.6f)ax[a].done=j;else if(mx>-1.6f){busy=true;ax[a].act=j;ax[a].b=BS[j]*bladeScale;for(int i=0;i<n;i++)ax[a].s[i]=lineS(L,i,t);break;}else break;}}
-  F cell=2*powf(2,-lev/2),gp=min(.009f,.036f*cell),R=min(.055f,.26f*cell),cr=min(.10f,.2f*cell),puff=min(.012f,.05f*cell),pw=.22f*cell;
-  F mg=ss(tMerge,tMerge+.4f,t),u=t-tMerge-.15f,rise=u<0?0:1-expf(-u*7)*cosf(u*11);
+  F cell=2*powf(2,-lev/2),fine=ss(.30f,.05f,cell),gp=min(.009f,mix(.036f,.030f,fine)*cell),R=min(.055f,mix(.26f,.15f,fine)*cell),cr=min(.10f,.2f*cell),puff=min(.012f,mix(.05f,.018f,fine)*cell),pw=.22f*cell;
+  F mg=ss(tMerge-.12f,tMerge+.4f,t),u=t-tMerge-.15f,rise=u<0?0:1-expf(-u*7)*cosf(u*11);
   bool rip=ripples&&t>tRipple;F tr=t-tRipple,rho=rip?2.6f*tr:0,ramp=rip?ss(0,.12f,tr)*(1-ss(1.05f,2.3f,rho)):0;
   // identical slab as last frame (blank, or logo at rest): keep the maps
   F key=rip&&ramp<=0?1:lev<=0&&!busy?1:(!rip&&mg>=1&&u>1.6f)?2:-1; if(key>0&&key==lastKey)return; lastKey=key;
   bool blank=key==1;if(key==2)rise=1; if(rip)mg=1;
   gSolid=ss(.30f,.14f,cell)*(1-mg);gGl=1-.85f*ss(0,.2f,mg)*(1-ss(.96f,1.f,mg));if(blank){gSolid=0;gGl=1;}
-  F fill=ss(.14f,.05f,cell)*T*.55f,str[16];for(int i=0;i<16;i++)str[i]=i<=2?0:i==3?.4f:i==4?.75f:1;
+  F fill=ss(.14f,.05f,cell)*T*.86f,str[16];for(int i=0;i<16;i++)str[i]=i<=2?0:i==3?.4f:i==4?.75f:1;
   int jx=ax[0].done,jy=ax[1].done,kx=ax[0].act?ax[0].act:jx,ky=ax[1].act?ax[1].act:jy;F E=relief*rise;
   for(int j=0;j<N;j++)for(int i=0;i<N;i++){int id=j*N+i;F x=(i+.5f)*TX-W,y=(j+.5f)*TX-W,h,keep=1,wave=0,d0=Out[id];C col={0,0,0,0};int sid=id;
     if(rip&&ramp>0){F r=sqrtf(x*x+y*y)+1e-5f,q=r-rho,g=expf(-q*q/(.17f*.17f))*ramp;if(g>1e-4f){F D=.085f*g;wave=.05f*g*cosf(q*15);x-=x/r*D;y-=y/r*D;d0=outline(x,y);sid=min(N-1,max(0,(int)((y+W)/TX)))*N+min(N-1,max(0,(int)((x+W)/TX)));}keep=ss(-.008f,.008f,q);}
@@ -83,9 +82,9 @@ void build(F t){
       for(int a=0;a<2;a++){Ax&X=ax[a];F p=c[a],q=c[1-a];
         if(X.done){int n=1<<X.done;F f=(p+1)*.5f*n;int k=(int)(f+.5f);if(k>0&&k<n)dd[a]=fabsf(f-k)*2/n-gp;}
         if(X.act){int n=1<<(X.act-1),k=min(n-1,max(0,(int)((p+1)*.5f*n)));F b=X.b,uu=X.s[k]-q,e=fabsf(p-(-1+(2*k+1.f)/n)),d;
-          if(uu<=0)d=sqrtf(e*e+uu*uu);else{F v=uu/b;if(v<4){F op=sqrtf(cl(v*7));d=e-gp*op-b*.055f*op*expf(-v*2.6f)*(1+.45f*cosf(v*13));}else d=e-gp;}
+          F r0=.062f*b,g=uu+(a?.03f:.13f)*b-r0;if(g<=0)d=sqrtf(e*e+g*g)-r0;else{F v=g/b;d=v<4?e-gp-max(0.f,r0-gp)*expf(-v*2.4f)*(1+.35f*sinf(v*13)):e-gp;}
           dd[a]=min(dd[a],d);rv[a]=ss(0,.4f*b+.01f,uu);
-          F l1=e/(b*.23f),l2=(uu+.03f*b)/(b*.26f),l=l1*l1+l2*l2;if(l<9)lift+=b*.062f*expf(-l);}}
+          F l1=e/(b*.34f),l2=(uu-.10f*b)/(b*.36f),l=l1*l1+l2*l2;if(l<9)lift+=b*.030f*expf(-l);}}
       F m=min(dd[0],dd[1]),d=m;
       if(m>0){F a=max(cr-dd[0],0.f),b=max(cr-dd[1],0.f);if(a>0||b>0)d=min(m,cr-sqrtf(a*a+b*b));F e=max(cr-d0,0.f),f=max(cr-m,0.f);d=min(d,min(d0,cr-sqrtf(e*e+f*f)));}
       F hc=0;if(d>0){F dn=min(d,.5f*cell);hc=T+min(prof(d,R),prof(d0,.055f))-(lev>.01f&&dn<6*pw?puff*expf(-dn/pw)*cl(lev):0);hc=max(0.f,hc+lift*cl(d0/.05f));}
@@ -104,9 +103,26 @@ void build(F t){
   Hb=q;}
 
 // ---- shading ----------------------------------------------------------------------------------
-V env(V r){V c=mix(BG*V{.84f,.88f,.90f},V{.32f,.29f,.30f},ss(-.05f,.45f,r.z));if(r.z<.2f)return c*(.25f+.42f*ss(.25f,1.f,r.z));
-  F az=atan2f(r.y,-r.x),el=asinf(cl(r.z,-1,1)),s1=ss(.62f,.45f,fabsf(az-.10f))*ss(.28f,.36f,el)*ss(1.02f,.92f,el),az2=atan2f(r.x,-r.y),s2=ss(.85f,.6f,fabsf(az2-.1f))*ss(.30f,.38f,el)*ss(.74f,.66f,el);
-  return c*(.25f+.42f*ss(.25f,1.f,r.z))+V{1,.985f,.97f}*(15*s1+7*s2);}
+enum{GLOSS,MATTE,CLAY,METAL,MARBLE,WOOD,TERRAZZO,JELLY,PEARL,CHROME,GLASS,ICE,CONCRETE,CARBON,FELT}; int mSlab,mLogo,mBlade; bool calm=false; // calm: no grain while calibrating
+V env(V r,F rough){V c=mix(BG*V{.84f,.88f,.90f},V{.32f,.29f,.30f},ss(-.05f,.45f,r.z));F top=.25f+.42f*ss(.25f,1.f,r.z);if(r.z<.2f-rough*.3f)return c*top;
+  F k=rough*.55f,pk=1/(1+4*rough),az=atan2f(r.y,-r.x),el=asinf(cl(r.z,-1,1)),s1=ss(.62f+k,.45f-k,fabsf(az-.10f))*ss(.28f-k,.36f+k,el)*ss(1.02f+k,.92f-k,el),az2=atan2f(r.x,-r.y),s2=ss(.85f+k,.6f-k,fabsf(az2-.1f))*ss(.30f-k,.38f+k,el)*ss(.74f+k,.66f-k,el);
+  return c*top+V{1,.985f,.97f}*((15*s1+7*s2)*pk);}
+// solid noise: textures run through the block, so every cut face shows them
+static inline F hs3(int x,int y,int z){unsigned h=(unsigned)x*374761393u+(unsigned)y*668265263u+(unsigned)z*2147483647u;h=(h^(h>>13))*1274126177u;return ((h^(h>>16))&0xffffff)/16777216.f;}
+F noise(V p){F fx=floorf(p.x),fy=floorf(p.y),fz=floorf(p.z);int x=fx,y=fy,z=fz;F u=p.x-fx,v=p.y-fy,w=p.z-fz;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);
+  return mix(mix(mix(hs3(x,y,z),hs3(x+1,y,z),u),mix(hs3(x,y+1,z),hs3(x+1,y+1,z),u),v),mix(mix(hs3(x,y,z+1),hs3(x+1,y,z+1),u),mix(hs3(x,y+1,z+1),hs3(x+1,y+1,z+1),u),v),w);}
+F fbm(V p){return .5f*noise(p)+.25f*noise(p*2.03f)+.125f*noise(p*4.1f)+.0625f*noise(p*8.3f);}
+V grain(V p,V c,int m){if(calm)return c;F lum=.21f*c.x+.72f*c.y+.07f*c.z;
+  if(m==MARBLE){F t=fbm(p*2.2f+V{3,1,7}),q=fabsf(sinf((p.x*.8f+p.y*1.3f+p.z*.7f)*2.6f+t*9)),vein=powf(1-q,7),q2=powf(1-fabsf(sinf((p.x*1.7f-p.y*.9f)*3.1f+t*13)),12)*.5f;V to=lum>.18f?c*V{.34f,.35f,.38f}:c*.5f+V{.42f,.41f,.40f};return mix(c*(.93f+.16f*t),to,cl(vein+q2)*.75f);}
+  if(m==WOOD){F wv=fbm(V{p.x*1.1f,p.y*.35f,p.z*1.1f}+V{9,2,4}),rd=(p.x+.35f*p.z)*7+wv*7,f=rd-floorf(rd),ring=ss(0,.75f,f)*ss(1.f,.9f,f),fib=noise(V{p.x*95,p.y*3.5f,p.z*95});return c*V{mix(1.13f,.66f,ring)*(.90f+.2f*fib),mix(1.15f,.58f,ring)*(.89f+.2f*fib),mix(1.18f,.50f,ring)*(.88f+.2f*fib)};}
+  if(m==TERRAZZO){V q=p*8.5f;int x=floorf(q.x),y=floorf(q.y),z=floorf(q.z);F d1=9,d2=9,id=0;for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){int a=x+i,b=y+j,e=z+k;V o={a+hs3(a,b,e)-q.x,b+hs3(a+71,b,e)-q.y,e+hs3(a,b+37,e)-q.z};F d=dot(o,o);if(d<d1){d2=d1;d1=d;id=hs3(a+5,b+9,e+3);}else if(d<d2)d2=d;}
+    F chip=ss(.10f,.16f,sqrtf(d2)-sqrtf(d1))*(id>.45f);V to=id>.86f?BLADE*.42f+c*.55f:id>.72f?c*.42f+V{.50f,.49f,.47f}:id>.58f?c*.35f:c*.6f+V{.16f,.15f,.14f};return mix(c,to,chip);}
+  if(m==ICE){F t=fbm(p*3.1f+V{2,8,5}),a=powf(1-fabsf(sinf((p.x*1.1f-p.y*.7f+p.z*1.9f)*2.3f+t*7)),16),b=powf(1-fabsf(sinf((p.x*.5f+p.y*1.4f-p.z)*3.7f+t*11)),22),cloud=ss(.42f,.72f,fbm(p*1.6f));return mix(c*(.90f+.2f*t),V{.93f,.97f,1.f},cl(a*.75f+b*.6f+cloud*.35f));}
+  if(m==CONCRETE){F t=fbm(p*3.f),g=noise(p*120),h=noise(p*22+V{7,3,1}),pit=ss(.80f,.86f,h);return c*((.82f+.36f*t)*(.90f+.2f*g)*(1-.45f*pit));}
+  if(m==CARBON){F k=15,u=p.x*k,v=p.y*k;int i=(int)floorf(u),j=(int)floorf(v);F fu=u-i,fv=v-j;bool warp=(((i+j)%4)+4)%4<2;F a=warp?fu:fv,al=warp?fv:fu,bow=1-powf(fabsf(2*a-1),3)*.75f,th=.86f+.28f*noise(V{(warp?u:v)*9.f,al*.6f,3});return c*((warp?1.75f:.55f)*bow*th);}
+  if(m==FELT){F a=noise(V{p.x*150+40*noise(p*9),p.y*26,p.z*60}),b=noise(V{p.x*26,p.y*150+40*noise(p*9+V{5,5,5}),p.z*60});return c*(.74f+.30f*a+.26f*b)*(.94f+.12f*noise(p*7));}
+  return c;}
+V film(F x){return{.5f+.5f*cosf(6.2832f*x),.5f+.5f*cosf(6.2832f*(x+.33f)),.5f+.5f*cosf(6.2832f*(x+.67f))};}
 // blades that can shade a spot, binned on the ground plane
 const int G=48;const F GW=4.5f;vector<int> sg[G*G];
 void binShadows(const vector<Blade>&bl){for(auto&c:sg)c.clear();for(int k=0;k<(int)bl.size();k++){const Blade&b=bl[k];if(b.s<=0)continue;F h=(b.c.z-.12f)/Ld.z,x=b.c.x-Ld.x*h,y=b.c.y-Ld.y*h,r=(b.rad+.22f*max(h,0.f))*1.5f+.16f;
@@ -120,15 +136,31 @@ F shadow(V p,const vector<Blade>&bl,bool ground){F sh=1,t=.006f;
   for(int id:sg[gy*G+gx]){const Blade&b=bl[id];V q=b.c-p;F k=dot(q,Ld);if(k<=0)continue;F dd=dot(q,q)-k*k,R=b.rad+.22f*k;if(dd>R*R)continue;F s2=1,t=max(.01f,k-b.rad),te=k+b.rad;
     for(int i=0;i<14&&t<te;i++){F d=bsd(b,p+Ld*t);s2=min(s2,.5f+.5f*d/(.17f*t+.004f));if(s2<=0)break;t+=max(.012f*b.s,fabsf(d)*.8f);}s2=cl(s2);sh*=s2*s2*(3-2*s2);}
   return sh;}
-V lit(V n,V v,V alb,F sh,F ao,F gl){F nl=max(0.f,dot(n,Ld));V d=alb*(V{1.f,.99f,.97f}*(.72f*nl*sh)+mix(BG*V{.42f,.5f,.52f},V{.40f,.385f,.385f},n.z*.5f+.5f)*ao);
-  if(gl<=0)return d;F c=cl(-dot(n,v)),f=1-c,f2=f*f;return d+env(v+n*(2*c))*((.042f+.958f*f2*f2*f)*gl*ao*gloss);}
+V lit(V p,V n,V v,V alb,F sh,F ao,F gl,int m){
+  if(m==CLAY&&!calm){F e=.004f,k=.10f;V q=p*75;F h=noise(q);n=nrm(n+V{h-noise(q+V{.4f,0,0}),h-noise(q+V{0,.4f,0}),0}*(k/.4f*1.2f));(void)e;}
+  F nl=max(0.f,dot(n,Ld)),c=cl(-dot(n,v)),f=1-c,f2=f*f,fr=.042f+.958f*f2*f2*f;V rf=v+n*(2*c);
+  if(m==METAL){F s=calm?.5f:noise(V{p.x*4,p.y*230,p.z*230})*.6f+noise(V{p.x*9+5,p.y*510,p.z*510})*.4f;rf=nrm(rf+V{0,(s-.5f)*.16f,0});V e=env(rf,.38f);F sheen=.5f+.5f*sinf(rf.x*3.2f+rf.y*2.1f+.9f);V R=V{1,1,1}*(.42f+.5f*sheen*cl(rf.z*1.4f)+.22f*(s-.5f))+e*.42f;return alb*R*((.45f+.55f*sh)*ao)*(1+.4f*(gloss-1))+V{1,1,1}*(.25f*f2*f2*f*ao);}
+  if(m==CHROME){F x=rf.x*1.5f+(calm?0:p.x*.20f),y=rf.y*1.5f+(calm?0:p.y*.26f);F hor=ss(-.10f,.10f,y+.25f*x+.35f),band=.30f+.62f*hor+.28f*ss(.30f,.75f,y+.4f*x)-.30f*ss(.10f,.26f,y-.3f*x)*(1-ss(.26f,.50f,y-.3f*x));V R=mix(BG*.8f,V{1,1,1},.55f)*band+env(rf,.05f)*.5f;return alb*R*((.6f+.4f*sh)*ao)*(1+.3f*(gloss-1));}
+  if(m==GLASS||m==ICE){F tl=1-cl(n.z),in=-(n.x*Ld.x+n.y*Ld.y);V thru=mix(BG,V{1,1,1},m==ICE?.92f:.35f)*(.86f+.10f*sh+.75f*cl(in)-.60f*cl(-in)-.22f*tl*(1-cl(p.z/T)));if(!calm&&m==GLASS)thru=thru*(1+.10f*sinf((p.x-p.y)*3.2f+1.f));
+    V d=alb*thru*(.45f+.55f*ao);return d+env(rf,m==ICE?.12f:0)*((fr*1.9f+.02f)*gl*(.4f+.6f*ao)*gloss);}
+  F wrap=m==FELT?.35f:m==CLAY?.22f:m==JELLY?.45f:0;nl=(nl+wrap)/(1+wrap);if(m==JELLY){sh=.45f+.55f*sh;ao=.5f+.5f*ao;}
+  V d=alb*(V{1.f,.99f,.97f}*(.72f*nl*sh)+mix(BG*V{.42f,.5f,.52f},V{.40f,.385f,.385f},n.z*.5f+.5f)*ao);
+  if(m==JELLY){F side=1-cl(n.z);V sat=alb*alb*.55f+alb*.45f;d=d+sat*(.75f*side*(.35f+.65f*cl(p.z/T))+2.2f*max(0.f,-(n.x*Ld.x+n.y*Ld.y))*(.4f+.6f*ao));gl*=1.7f;}
+  if(m==PEARL){V w=film(c*1.5f+(calm?.2f:.22f*p.x+.16f*p.y));d=d*(V{.74f,.74f,.74f}+w*.42f);gl=gl*1.5f;return d+env(rf,.10f)*(w*.8f+V{.6f,.6f,.6f})*((fr+.03f)*gl*ao*gloss);}
+  if(m==CLAY)return d+alb*(.22f*f2*ao);
+  if(m==FELT)return d+(alb*.8f+V{.03f,.03f,.03f})*(.75f*f2*ao);
+  if(m==CONCRETE)return d;
+  if(gl<=0)return d;F ro=m==MATTE?.55f:m==WOOD?.30f:0;return d+env(rf,ro)*(fr*gl*ao*gloss*(m==MATTE?.55f:m==WOOD?.8f:1));}
+// albedo that makes a flat, lit face show exactly this colour on screen
+V match(V want,int m,F gl){calm=true;F a=tilt*PI/180;V v={0,sinf(a),-cosf(a)},n={0,0,1},z=lit({0,0,T},n,v,{0,0,0},1,1,gl,m),o=lit({0,0,T},n,v,{1,1,1},1,1,gl,m);calm=false;
+  auto g=[](F w,F lo,F hi){w=min(w,.985f);if(w>.8f)w=.8f-.2f*logf(1-(w-.8f)/.2f);return max(.0015f,(w-lo)/(hi-lo));};return{g(want.x,z.x,o.x),g(want.y,z.y,o.y),g(want.z,z.z,o.z)};}
 V trace(V o,V d,const vector<Blade>&bl,const vector<int>*cand,const vector<Blade>&mid){
   F tb=1e9;const Blade*hb=0;if(cand)for(int id:*cand){const Blade&b=bl[id];if(b.s<=0)continue;V q=b.c-o;F k=dot(q,d);if(dot(q,q)-k*k>b.rad*b.rad)continue;F t=k-b.rad;for(int i=0;i<40&&t<k+b.rad;i++){F s=bsd(b,o+d*t);if(s<.0004f){if(t<tb){tb=t;hb=&b;}break;}t+=s;}}
   F tg=-o.z/d.z,t=(gMax-o.z)/d.z,th=tg,step=min(TX/sqrtf(d.x*d.x+d.y*d.y+1e-6f),2.05f*TX);V g=o+d*tg,s0=o+d*t;
   if(max(g.x,s0.x)>-1.24f&&min(g.x,s0.x)<1.24f&&max(g.y,s0.y)>-1.24f&&min(g.y,s0.y)<1.24f)while(t<tg){V p=o+d*t;int i=(p.x+W)/TX-.5f,j=(p.y+W)/TX-.5f;if(p.x<-W||p.y<-W||i>=N-1||j>=N-1){t+=.02f;continue;}
     F M=Mx[(j/BK)*NB+i/BK];if(p.z>M+.001f){F bx=((i/BK+(d.x>0))*BK+.5f)*TX-W,by=((j/BK+(d.y>0))*BK+.5f)*TX-W,ex=fabsf(d.x)>1e-6f?(bx-p.x)/d.x:9,ey=fabsf(d.y)>1e-6f?(by-p.y)/d.y:9;t+=max(step,min((M+.0005f-p.z)/d.z,min(ex,ey)));continue;}
     if(p.z<=bil(H,N,p.x,p.y)){F a=t-step,b=t;for(int k=0;k<5;k++){F m=(a+b)/2;V q=o+d*m;(q.z<=bil(H,N,q.x,q.y)?b:a)=m;}th=b;break;}t+=step;}
-  if(hb&&tb<th){V p=o+d*tb;F e=.0008f;V n=nrm({bsd(*hb,p+V{e,0,0})-bsd(*hb,p-V{e,0,0}),bsd(*hb,p+V{0,e,0})-bsd(*hb,p-V{0,e,0}),bsd(*hb,p+V{0,0,e})-bsd(*hb,p-V{0,0,e})});return lit(n,d,BLADE*.95f,1,.95f,.35f);}
+  if(hb&&tb<th){V p=o+d*tb;F e=.0008f;V n=nrm({bsd(*hb,p+V{e,0,0})-bsd(*hb,p-V{e,0,0}),bsd(*hb,p+V{0,e,0})-bsd(*hb,p-V{0,e,0}),bsd(*hb,p+V{0,0,e})-bsd(*hb,p-V{0,0,e})});return lit(p,n,d,grain(p-hb->c+V{4,4,4},BLADE,mBlade),1,.97f,.35f,mBlade);}
   V p=o+d*th;F h=bil(H,N,p.x,p.y),blur=bil(Hb,512,p.x,p.y);
   if(p.z<.002f&&h<.004f){F sh=shadow(p+V{0,0,.002f},mid,true),ao=cl(1-.93f*blur/T);V c=BG*((1.03f-.035f*cl(p.x-p.y,-3,3))*(.40f*ao+.60f*sh))+BG*BG*(.10f*(1-sh)*ao);
     if(fabsf(p.x)<1&&fabsf(p.y)<1)c=mix(c,FLOOR,ss(0,.012f,bil(Out,N,p.x,p.y)));return c;}
@@ -139,15 +171,20 @@ V trace(V o,V d,const vector<Blade>&bl,const vector<int>*cand,const vector<Blade
     n=nrm({mx+1e-6f,my,.12f*sqrtf(mx*mx+my*my)+1e-5f});in=p.z>T-.004f?.7f:1-ss(.012f,.03f,dOut);}
   F ao=cl(1-1.05f*max(0.f,blur-p.z)/T);ao*=.35f+.65f*in;C c=colAt(p.x,p.y);
   if(p.z<T-.01f||wall){F q=TX*2.5f,l=1/sqrtf(n.x*n.x+n.y*n.y+1e-8f);C c2=colAt(p.x-n.x*l*q,p.y-n.y*l*q);if(c2.a>c.a)c=c2;}
-  V alb=SLAB*(1-c.a)+V{c.r,c.g,c.b};F sh=dot(n,Ld)>0?shadow(p+n*.004f,mid,false):0;
-  return lit(n,d,alb,sh,ao,mix(1.f,.55f,c.a)*(.12f+.88f*in)*(wall?.6f:n.z<.985f&&gGl<1&&dOut>.06f&&c.a<.5f?gGl:1.f));}
+  bool lg=c.a>.5f;int mt=lg?mLogo:mSlab;V alb=(c.a<1?grain(p,SLAB,mSlab)*(1-c.a):V{0,0,0});if(c.a>0){V q=V{c.r,c.g,c.b}*(1/c.a);alb=alb+grain(p+V{0,0,3},q,mLogo)*c.a;}F sh=dot(n,Ld)>0?shadow(p+n*.004f,mid,false):0;
+  return lit(p,n,d,alb,sh,ao,mix(1.f,.55f,c.a)*(.12f+.88f*in)*(wall?.6f:n.z<.985f&&gGl<1&&dOut>.06f&&c.a<.5f?gGl:1.f),mt);}
 
-unsigned char lut[4097]; static inline F soft(F z){return z>.8f?.8f+.2f*(1-expf(-(z-.8f)/.2f)):z;}
+static inline F soft(F z){return z>.8f?.8f+.2f*(1-expf(-(z-.8f)/.2f)):z;}
 int main(int argc,char**argv){string dir=argv[1];{ifstream f(dir+"/params.txt");string k;F v;while(f>>k>>v)P[k]=v;}
-  N=par("map");TX=2*W/N;NB=N/BK;NL=par("levels");SX=par("width");SY=par("height");SP=par("samples");fps=par("fps");dur=par("duration");t0=par("t0");gap=par("gap");stag=par("stagger");vel=par("velocity");tMerge=par("t_merge");tRipple=par("t_ripple");ripples=par("ripple")>0;
-  reach=par("reach");relief=par("relief");corner=par("corner");bladeScale=par("blade_scale");bladeThick=par("blade_thickness");gloss=par("gloss");tilt=par("tilt");sway=par("sway");zoom=par("zoom");SLAB=parV("slab");BG=parV("bg");BLADE=parV("blade");
-  FLOOR=SLAB*.3f+V{.003f,.002f,.002f};size_t NN=(size_t)N*N;sdf.resize(NN);lcol.resize(NN);H.assign(NN,0);A.assign(NN,{0,0,0,0});Out.resize(NN);Mx.resize(NB*NB);
-  FILE*f=fopen((dir+"/logo.bin").c_str(),"rb");if(!f||fread(&sdf[0],4,NN,f)!=NN||fread(&lcol[0],12,NN,f)!=NN){fprintf(stderr,"bad logo.bin\n");return 2;}fclose(f);
+  N=par("map");TX=2*W/N;NB=N/BK;NL=par("levels");SX=par("width");SY=par("height");SP=par("samples");fps=par("fps");dur=par("duration");vel=par("velocity");for(int L=0;L<NL;L++)for(int i=0;i<1<<(L/2);i++)ST[L][i]=par(("s_"+to_string(L)+"_"+to_string(i)).c_str());tMerge=par("t_merge");tRipple=par("t_ripple");ripples=par("ripple")>0;
+  reach=par("reach");relief=par("relief");corner=par("corner");bladeScale=par("blade_scale");bladeThick=par("blade_thickness");gloss=par("gloss");tilt=par("tilt");sway=par("sway");zoom=par("zoom");SLAB=parV("slab");BG=parV("bg");BLADE=parV("blade");mSlab=par("m_slab");mLogo=par("m_logo");mBlade=par("m_blade");picture=par("picture")>0;
+  {auto g=[](F w){w=min(w,.985f);return (w>.8f?.8f-.2f*logf(1-(w-.8f)/.2f):w)/1.03f;};BG={g(BG.x),g(BG.y),g(BG.z)};}
+  if(mSlab==GLASS)SLAB=SLAB*.42f+parV("bg")*.58f; // clear glass lets the scene through
+  FLOOR=SLAB*(mSlab==JELLY||mSlab==ICE?.55f:mSlab==GLASS?.62f:.3f)+V{.003f,.002f,.002f};
+  SLAB=match(SLAB,mSlab,1);BLADE=match(BLADE,mBlade,.35f);
+  size_t NN=(size_t)N*N;sdf.resize(NN);lcol.resize(NN);H.assign(NN,0);A.assign(NN,{0,0,0,0});Out.resize(NN);Mx.resize(NB*NB);
+  FILE*f=fopen((dir+"/logo.bin").c_str(),"rb");vector<short> sd(NN);vector<unsigned char> px(NN*3);if(!f||fread(&sd[0],2,NN,f)!=NN||fread(&px[0],3,NN,f)!=NN){fprintf(stderr,"bad logo.bin\n");return 2;}fclose(f);
+  {V tb[256];for(int i=0;i<256;i++){F z=i/255.f;z=z<=.04045f?z/12.92f:powf((z+.055f)/1.055f,2.4f);tb[i]=match({z,z,z},mLogo,.55f);}for(size_t i=0;i<NN;i++){sdf[i]=sd[i]/16384.f;lcol[i]={tb[px[i*3]].x,tb[px[i*3+1]].y,tb[px[i*3+2]].z};}}
   bladeTex=par("blade_texture")>0;if(bladeTex){bt.resize(BT*BT);f=fopen((dir+"/blade.bin").c_str(),"rb");if(!f||fread(&bt[0],4,BT*BT,f)!=(size_t)BT*BT)return 2;fclose(f);}
   for(int j=0;j<N;j++)for(int i=0;i<N;i++)Out[j*N+i]=outline((i+.5f)*TX-W,(j+.5f)*TX-W);
   {const int M=128;vector<C> fine(M*M);for(int j=0;j<M;j++)for(int i=0;i<M;i++){C s={0,0,0,0};for(int b=0;b<8;b++)for(int a=0;a<8;a++){int x=(-1+(i+(a+.5f)/8)*2/M+W)/TX,y=(-1+(j+(b+.5f)/8)*2/M+W)/TX;if(sdf[y*N+x]>0){V q=lcol[y*N+x];s.r+=q.x;s.g+=q.y;s.b+=q.z;s.a+=1;}}fine[j*M+i]={s.r/64,s.g/64,s.b/64,s.a/64};}

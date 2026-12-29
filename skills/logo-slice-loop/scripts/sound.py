@@ -7,7 +7,7 @@ SR = 48000
 
 
 def make(path, p, volume=1.0, pitch=1.0, seed=4):
-    n = int(SR * p["duration"])
+    n = round(SR * p["duration"])
     mix = np.zeros((n + SR * 2, 2))
     rng = np.random.default_rng(seed)
 
@@ -23,13 +23,6 @@ def make(path, p, volume=1.0, pitch=1.0, seed=4):
 
     def tone(f):
         return np.sin(2 * np.pi * np.cumsum(f * pitch) / SR)
-
-    def start(L, i):  # must match lineT() in renderer.cpp
-        m = 1 << (L // 2)
-        f = i / (m - 1) if m > 1 else 0
-        if (L // 2) % 2 == L % 2:
-            f = 1 - f
-        return p["t0"] + p["gap"] * L + (0 if m == 1 else 2 / 3 if m == 2 else 1) * p["stagger"] * f
 
     dur = 2 / p["velocity"]
     N = int(dur * SR)
@@ -47,7 +40,7 @@ def make(path, p, volume=1.0, pitch=1.0, seed=4):
         lines = range(0, m, step)
         g = m ** -.62 * step ** .5
         for i in lines:
-            t = start(L, i) + .95 / p["velocity"]
+            t = p["starts"][L][i] + .95 / p["velocity"]
             grain = env * (.55 + .45 * np.interp(np.arange(N) / SR, np.linspace(0, dur, 60), rng.random(60)))
             w = rng.standard_normal(N)
             pan = (-1 + (2 * i + 1) / m) * .6 if L % 2 == 0 else 0

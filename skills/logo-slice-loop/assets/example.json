@@ -1,9 +1,10 @@
 {
   "logo": { "file": "logo.svg" },
-  "slab": { "color": "#1E1D1E" },
+  "slab": { "color": "auto", "material": "gloss" },
   "background": "auto",
   "blade": { "color": "auto", "shape": "bar" },
   "timing": { "speed": 1.0, "hold": 2.7, "loop": true },
   "grid": 128,
+  "sound": { "style": "foley" },
   "output": { "file": "logo-slice-loop.mp4", "width": 1080, "height": 1080, "fps": 30 }
 }

@@ -19,7 +19,7 @@ npx skills add 0xdhrv/experimental-skills
 
 ### logo-slice-loop
 
-Flying blades slice a glossy slab into finer and finer blocks until your logo appears, then it ripples back to blank and loops. You get an MP4 with slicing sounds or a music track matched to the cuts.
+Flying blades slice a slab into finer and finer blocks until your logo appears, then it ripples back to blank and loops. You get a video with slicing sounds, a built-in music track, or your own song with the cuts on its beat.
 
 ```bash
 npx skills add 0xdhrv/experimental-skills --skill logo-slice-loop
@@ -27,9 +27,15 @@ npx skills add 0xdhrv/experimental-skills --skill logo-slice-loop
 
 Then ask your agent:
 
-> Make the slicing video for logo.svg, portrait, with music.
+> Make the slicing video for logo.svg in marble with a gold logo, portrait, with music.
 
-- **Needs:** `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. No GPU.
+<img src="skills/logo-slice-loop/assets/finishes.jpg" width="640" alt="The same three-shape logo on 19 slabs: gloss, matte, clay, metal, marble, wood, terrazzo, jelly, pearl, chrome, glass, ice, concrete, carbon, felt, gold, copper, chocolate and porcelain">
+
+- **Materials:** 19 finishes, in any colour, for the slab, logo and blades.
+- **Takes:** SVG, PDF, PNG, JPG, app icons, text, emoji or a photo. Plain backgrounds are removed for you.
+- **Makes:** MP4, MOV, WebM or GIF, in any shape, and several versions from one settings file.
+
+- **Needs:** `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. SVGs need `rsvg-convert` or `cairosvg`, and PDFs need poppler. No GPU. Run [`selftest.py`](skills/logo-slice-loop/scripts/selftest.py) to check your setup.
 - **Credit:** inspired by [this post from @TrustWallet](https://x.com/TrustWallet/status/2137545100427444358).
 - **More:** [skill](skills/logo-slice-loop/SKILL.md) · [all settings](skills/logo-slice-loop/references/settings.md) · [skills.sh](https://skills.sh/0xdhrv/experimental-skills/logo-slice-loop)
 

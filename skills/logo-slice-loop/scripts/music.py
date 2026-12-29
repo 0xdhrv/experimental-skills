@@ -1,6 +1,6 @@
 """A short electronic track composed from the video's own timeline.
 
-One halving of the blocks lasts two beats, so every cut lands on the beat. The arrangement mirrors the picture:
+One round of cuts lasts a whole number of beats, so every round lands on the beat. The arrangement mirrors the picture:
 the arpeggio subdivides as the grid does, each blade plucks a note, the logo pops up on a downbeat, and the
 ripple washes the mix back into the opening bar.
 """
@@ -22,7 +22,8 @@ def make(path, p, volume=1.0, pitch=1.0, mood="bright", seed=7):
     n = round(SR * p["duration"])
     beats = round(p["duration"] / beat)
     first, pop, rip = (round(p[k] / beat) for k in ("first_cut", "pop", "t_ripple"))
-    last = first + 2 * int(p["levels"])
+    step = p["step"]
+    last = first + step * int(p["levels"])
     rng = np.random.default_rng(seed)
     key = 62 + 12 * np.log2(pitch)  # D
     buses = {k: np.zeros((n + SR * 4, 2)) for k in ("pad", "bass", "arp", "drum", "fx")}
@@ -92,9 +93,9 @@ def make(path, p, volume=1.0, pitch=1.0, mood="bright", seed=7):
     pat = [0, 2, 4, 1, 3, 2, 4, 3]
     k = 0
     for L in range(int(p["levels"])):
-        div = min(8, 2 ** (L // 2))  # notes per two beats
+        div = min(4 * step, 2 ** (L // 2))  # notes per round of cuts
         for i in range(div):
-            b = first + 2 * L + i * 2 / div
+            b = first + step * L + i * step / div
             c = chord(b)
             s = c[pat[k % 8] % len(c)] + (12 if (k // 8) % 2 and L > 3 else 0)
             add("arp", b * beat, pluck(s + 12, .7 + 1.1 * L / p["levels"]), (.17 + .07 * L / p["levels"]) * (1.15 if i == 0 else .8), .45 * np.sin(k * 1.9))
@@ -105,9 +106,9 @@ def make(path, p, volume=1.0, pitch=1.0, mood="bright", seed=7):
         idx = np.unique(np.linspace(0, m - 1, min(m, 10)).round().astype(int))
         for i in idx:
             f = i / (m - 1) if m > 1 else 0
-            order = 1 - f if (L // 2) % 2 == L % 2 else f  # as lineT() in renderer.cpp
-            t = p["first_cut"] + p["gap"] * L + (0 if m == 1 else 2 / 3 if m == 2 else 1) * p["stagger"] * order
-            c = chord(first + 2 * L)
+            order = 1 - f if (L // 2) % 2 == L % 2 else f
+            t = p["starts"][L][i] + .95 / p["velocity"]
+            c = chord(first + step * L)
             deg = round((order if L % 2 == 0 else 1 - order) * (min(m, 10) - 1))
             s = c[deg % 5] + 12 * (deg // 5) + 24
             pan = (-1 + (2 * i + 1) / m) * .8 if L % 2 == 0 else 0
@@ -128,7 +129,7 @@ def make(path, p, volume=1.0, pitch=1.0, mood="bright", seed=7):
     def swell(b):  # everything rhythmic grows towards the pop
         return 1.0 if b >= pop else .5 + .4 * np.clip((b - k_on) / max(1, drop - k_on), 0, 1)
 
-    kicks = [b for b in range(k_on, drop)] + [b for b in range(pop, rip)]
+    kicks = [b for b in range(min(k_on, drop), drop)] + [b for b in range(pop, rip)]
     for b in kicks:
         add("drum", b * beat, kick, .50 * swell(b))
     for b in range(k_on, rip):
