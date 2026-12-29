@@ -41,9 +41,7 @@ Then ask your agent:
 
 ### doodle-qr
 
-<img src=".github/assets/doodle-qr-doodle.png" width="240" align="right" alt="A hand-drawn QR code with a doodled cat and the word hello">
-
-Draws pixel art or a freehand doodle into the code itself instead of sticking a logo on top. It then runs the result through several QR readers with blur, noise and tilt to see how well it scans.
+Draws pixel art, a freehand doodle or your own words into the code itself instead of sticking a logo on top. It can move too: every frame of the GIF opens the same link. It then runs the result through several QR readers with blur, noise and tilt to see how well it scans.
 
 ```bash
 npx skills add 0xdhrv/experimental-skills --skill doodle-qr
@@ -53,8 +51,16 @@ Then ask your agent:
 
 > Make a doodle QR code for https://example.com with a sleepy cat.
 
+| Words | Animated | Doodle |
+| :---: | :---: | :---: |
+| <img src=".github/assets/doodle-qr-text.png" width="210" alt="A QR code with the words scan me maybe? written by hand, surrounded by small blue icons"> | <img src=".github/assets/doodle-qr-draw.gif" width="210" alt="A QR code in which the word hello and a cat draw themselves stroke by stroke"> | <img src=".github/assets/doodle-qr-doodle.png" width="210" alt="A hand-drawn QR code with a doodled cat and the word hello"> |
+
+- **Takes:** a few words, a text pixel grid, SVG, PNG, JPG, a photo of your own sketch, or an animated GIF.
+- **Makes:** PNG and SVG, or GIF, WebP and APNG that draw themselves, wobble, bounce, sway or twinkle.
+- **Fills the gaps with:** squiggles, hearts, stars, or little icons such as cats, fish and mushrooms.
+
 - **Needs:** Python and the packages in [`requirements.txt`](skills/doodle-qr/scripts/requirements.txt).
-- **Before you print:** scan it with your own phone, at the final size.
+- **Before you print or post:** scan it with your own phone, at the final size.
 - **Credit:** builds on [QArt by Russ Cox](https://research.swtch.com/qart) and [@rebane2001's doodled QR](https://x.com/rebane2001/status/2137633801539092532).
 - **More:** [skill](skills/doodle-qr/SKILL.md) · [examples](skills/doodle-qr/examples) · [skills.sh](https://skills.sh/0xdhrv/experimental-skills/doodle-qr)
 

@@ -4,6 +4,7 @@ Everything here produces real Reed-Solomon codewords. Nothing is painted over un
 in which case a counted number of codewords per block is deliberately given up to error correction.
 """
 import math
+import re
 import numpy as np
 from qr_tables import BLOCKS, ALIGN
 
@@ -174,6 +175,21 @@ def _bits(v, n):
     return [v >> i & 1 for i in range(n - 1, -1, -1)]
 
 
+ALNUM = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
+
+
+def compact_url(url):
+    """HTTPS://EXAMPLE.COM/Path: scheme and domain ignore case, everything after them may not."""
+    m = re.match(r"(?i)https?://[a-z0-9.-]+(:\d+)?(?=[/?#]|$)", url)
+    return url[:m.end()].upper() + url[m.end():] if m else url
+
+
+def compact_head(payload):
+    """The leading HTTP(S)://DOMAIN of a link that has already been through compact_url, else ''."""
+    m = re.match(r"HTTPS?://[A-Z0-9.-]+(:\d+)?(?=[/?#]|$)", payload)
+    return m.group() if m else ""
+
+
 def make_bits(payload, version, level, carrier):
     """Return (bits, free mask, numeric group starts). `carrier`:
 
@@ -183,12 +199,24 @@ def make_bits(payload, version, level, carrier):
                but the number is visible in the scanned link.
     """
     cap = data_codewords(version, level) * 8
-    raw = payload.encode("utf-8")
-    if carrier == "fragment":
-        raw += b"#"
     cc = 8 if version < 10 else 16
+    front = []
+    head_part = compact_head(payload)
+    if head_part:
+        # Capitals fit QR's 5.5-bit alphanumeric mode, so the scheme and domain take a third less room.
+        front = [0, 0, 1, 0] + _bits(len(head_part), 9 if version < 10 else 11 if version < 27 else 13)
+        v = [ALNUM.index(c) for c in head_part]
+        for i in range(0, len(v) - 1, 2):
+            front += _bits(v[i] * 45 + v[i + 1], 11)
+        if len(v) % 2:
+            front += _bits(v[-1], 6)
+    raw = payload[len(head_part):].encode("utf-8")
+    if carrier == "fragment":
+        if not re.match(r"(?i)https?://[^#]+$", payload):
+            raise ValueError("--carrier fragment needs a web link without a '#'; use padding")
+        raw += b"#"
     eci = [] if all(b < 128 for b in raw) else [0, 1, 1, 1] + _bits(26, 8)
-    bits = eci + [0, 1, 0, 0] + _bits(len(raw), cc)
+    bits = front + (eci + [0, 1, 0, 0] + _bits(len(raw), cc) if raw or not front else [])
     for b in raw:
         bits += _bits(b, 8)
     if len(bits) > cap:
@@ -226,6 +254,21 @@ def free_fraction(payload, version, level, carrier):
     except ValueError:
         return 0.0
     return sum(free) / 8 / sum(c * t for c, t, _ in BLOCKS[version][level])
+
+
+def fixed_modules(payload, version, level, carrier):
+    """Modules holding the message itself. No choice of free bits can change these, so art should avoid them."""
+    res, _, _ = function_patterns(version)
+    path = data_path(version, res)
+    _, free, _ = make_bits(payload, version, level, carrier)
+    out, start = np.zeros(res.shape, bool), 0
+    for stream, nd in blocks_of(version, level):
+        for i, s in enumerate(stream[:nd]):
+            for k in range(8):
+                if not free[(start + i) * 8 + k]:
+                    out[path[s * 8 + k]] = True
+        start += nd
+    return out
 
 
 # ---------------------------------------------------------------- solver

@@ -9,7 +9,7 @@
     },
     {
       "title": "Artistic QR codes",
-      "description": "Make QR codes that are the artwork, as pixel art or freehand doodles, then stress-test them with several QR readers to see how well they scan.",
+      "description": "Make QR codes that are the artwork, as pixel art, freehand doodles or handwritten words, still or animated, then stress-test them with several QR readers to see how well they scan.",
       "skills": ["doodle-qr"]
     }
   ]
