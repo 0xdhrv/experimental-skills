@@ -1,0 +1,12 @@
+r: #c1121f
+p: #ff8fab
+.###...###.
+#rrr#.#rrr#
+#rppr#rrrr#
+#rprrrrrrr#
+#rrrrrrrrr#
+.#rrrrrrr#.
+..#rrrrr#..
+...#rrr#...
+....#r#....
+.....#.....

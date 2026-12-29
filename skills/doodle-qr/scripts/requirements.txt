@@ -1,0 +1,7 @@
+numpy
+pillow
+opencv-python-headless
+resvg-py
+zxing-cpp
+# optional second reader, needs the libzbar system library:
+pyzbar
