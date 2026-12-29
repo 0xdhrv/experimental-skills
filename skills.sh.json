@@ -1,0 +1,16 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Logo videos",
+      "description": "Turn a logo into a looping 3D video: flying blades slice a glossy slab into finer and finer blocks until the logo appears. Exports an MP4 with slicing sounds or a beat-matched music track.",
+      "skills": ["logo-slice-loop"]
+    },
+    {
+      "title": "Artistic QR codes",
+      "description": "Make QR codes that are the artwork, as pixel art or freehand doodles, then stress-test them with several QR readers to see how well they scan.",
+      "skills": ["doodle-qr"]
+    }
+  ]
+}
