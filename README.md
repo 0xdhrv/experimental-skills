@@ -7,7 +7,7 @@ Agent skills I'm trying out, shared while they're still rough. They may change, 
 | Skill | What it does |
 | --- | --- |
 | [`doodle-qr`](skills/doodle-qr) | Makes QR codes that are the artwork, as pixel art or freehand doodles, and checks they still scan. Needs Python and the packages in its `requirements.txt`. |
-| [`logo-slice-loop`](skills/logo-slice-loop) | Turns a logo into a looping 3D video where blades slice a glossy slab until the logo appears, with synced sound. Needs `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. |
+| [`logo-slice-loop`](skills/logo-slice-loop) | Turns a logo into a looping 3D video where blades slice a glossy slab until the logo appears, with synced sound. Inspired by [this post from @TrustWallet](https://x.com/TrustWallet/status/2137545100427444358). Needs `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. |
 
 ## Install
 

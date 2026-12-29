@@ -7,6 +7,8 @@ description: Make a looping 3D logo video in which a glossy app-icon slab is sli
 
 One command turns a logo and a small settings file into a finished MP4. The 3D renderer, timeline and sound are in `scripts/`; you choose the look and check the result. Do not rewrite the renderer for a colour, timing or shape change, because a setting already covers it.
 
+The slicing idea is inspired by [this post from @TrustWallet](https://x.com/TrustWallet/status/2137545100427444358).
+
 Needs `ffmpeg`, a C++ compiler, and Python with numpy, scipy and Pillow. SVGs also need `rsvg-convert`, `cairosvg`, Inkscape or ImageMagick. No GPU.
 
 ## Steps
